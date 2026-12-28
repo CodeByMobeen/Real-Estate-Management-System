@@ -1,6 +1,7 @@
 # Build results
 **/bin/
 **/obj/
+email.settings.json
 
 # Visual Studio user-specific files
 .vs/

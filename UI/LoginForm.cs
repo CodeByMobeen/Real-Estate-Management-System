@@ -109,8 +109,24 @@ public class LoginForm : Form
         if (user == null) { error.Text = "Username or password is incorrect."; return; }
         if (AppConfig.OtpEnabled)
         {
-            string code = otp.Generate(user.UserName); MessageBox.Show($"Demo verification code: {code}", "OTP", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            using OtpForm otpForm = new(user.UserName, otp);
+            EmailSettings settings;
+            try
+            {
+                settings = EmailSettings.Load();
+            }
+            catch (InvalidOperationException exception)
+            {
+                error.Text = exception.Message;
+                return;
+            }
+
+            if (!settings.DemoMode && string.IsNullOrWhiteSpace(user.Email))
+            {
+                error.Text = "No email is registered for this user.";
+                return;
+            }
+
+            using OtpForm otpForm = new(user.UserName, user.Email, otp, settings);
             if (otpForm.ShowDialog(this) != DialogResult.OK) return;
         }
         Hide();

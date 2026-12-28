@@ -1,0 +1,8 @@
+{
+  "SmtpHost": "smtp.gmail.com",
+  "SmtpPort": 587,
+  "SenderEmail": "your-email@gmail.com",
+  "SenderName": "Real Estate Management System",
+  "AppPassword": "your-16-char-app-password",
+  "DemoMode": false
+}
