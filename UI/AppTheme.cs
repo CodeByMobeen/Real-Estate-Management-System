@@ -12,22 +12,22 @@ public enum ButtonKind
 
 public static class AppTheme
 {
-    public static readonly Color Primary = Color.FromArgb(11, 37, 69);
-    public static readonly Color Secondary = Color.FromArgb(19, 49, 92);
-    public static readonly Color Accent = Color.FromArgb(201, 162, 39);
-    public static readonly Color Page = Color.FromArgb(244, 246, 248);
+    public static readonly Color Primary = ColorTranslator.FromHtml("#0B1F3A");
+    public static readonly Color Secondary = ColorTranslator.FromHtml("#14305A");
+    public static readonly Color Accent = ColorTranslator.FromHtml("#E8554E");
+    public static readonly Color Page = ColorTranslator.FromHtml("#F4F6F9");
     public static readonly Color Surface = Color.White;
-    public static readonly Color Text = Color.FromArgb(31, 41, 55);
-    public static readonly Color Muted = Color.FromArgb(107, 114, 128);
-    public static readonly Color Border = Color.FromArgb(229, 231, 235);
-    public static readonly Color Success = Color.FromArgb(46, 125, 50);
-    public static readonly Color Warning = Color.FromArgb(237, 108, 2);
-    public static readonly Color Danger = Color.FromArgb(198, 40, 40);
-    public static readonly Color Info = Color.FromArgb(25, 118, 210);
-    public static readonly Color SoftSelection = Color.FromArgb(238, 242, 247);
-    public static readonly Color AlternateRow = Color.FromArgb(248, 249, 251);
-    public static readonly Color BrandAccentSoft = Color.FromArgb(230, Accent);
-    public static readonly Color BrandTextSoft = Color.FromArgb(218, Surface);
+    public static readonly Color Text = ColorTranslator.FromHtml("#16202E");
+    public static readonly Color Muted = ColorTranslator.FromHtml("#6B7787");
+    public static readonly Color Border = ColorTranslator.FromHtml("#E2E6EC");
+    public static readonly Color Success = ColorTranslator.FromHtml("#2E7D5B");
+    public static readonly Color Warning = ColorTranslator.FromHtml("#B7791F");
+    public static readonly Color Danger = ColorTranslator.FromHtml("#B3402F");
+    public static readonly Color Info = ColorTranslator.FromHtml("#2B6CB0");
+    public static readonly Color SoftSelection = ColorTranslator.FromHtml("#E3EDF8");
+    public static readonly Color AlternateRow = ColorTranslator.FromHtml("#F4F6F9");
+    public static readonly Color BrandAccentSoft = ColorTranslator.FromHtml("#E8554E");
+    public static readonly Color BrandTextSoft = ColorTranslator.FromHtml("#FFFFFF");
     public static readonly Font TitleFont = new("Segoe UI Semibold", 20, FontStyle.Regular);
     public static readonly Font HeadingFont = new("Segoe UI Semibold", 12, FontStyle.Regular);
     public static readonly Font BodyFont = new("Segoe UI", 10, FontStyle.Regular);
