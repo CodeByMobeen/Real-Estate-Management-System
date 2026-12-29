@@ -2,6 +2,7 @@ using MaterialSkin;
 using MaterialSkin.Controls;
 using RealEstateApp.BL;
 using RealEstateApp.DL;
+using System.Diagnostics;
 
 namespace RealEstateApp.UI;
 
@@ -12,6 +13,8 @@ public class LoginForm : MaterialForm
     private readonly MaterialLabel error = new();
     private readonly MaterialButton loginButton = new();
     private readonly OtpService otp = new();
+    private readonly System.Windows.Forms.Timer fadeTimer = new() { Interval = 16 };
+    private readonly Stopwatch fadeClock = new();
     private bool passwordVisible;
 
     public LoginForm()
@@ -19,7 +22,7 @@ public class LoginForm : MaterialForm
         Text = "Real Estate Management System | Sign in";
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
-        MinimumSize = new Size(900, 620);
+        MinimumSize = new Size(1020, 620);
         ClientSize = new Size(1100, 680);
         Sizable = true;
         ThemeSetup.Apply(this);
@@ -30,10 +33,10 @@ public class LoginForm : MaterialForm
             ColumnCount = 2,
             RowCount = 1
         };
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
+        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58));
+        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42));
 
-        Panel brand = BuildBrandPanel();
+        HeroPanel brand = new() { Dock = DockStyle.Fill };
         Panel right = new() { Dock = DockStyle.Fill, AutoScroll = true };
         TableLayoutPanel center = new()
         {
@@ -56,52 +59,30 @@ public class LoginForm : MaterialForm
         Controls.Add(split);
 
         AcceptButton = loginButton;
+        Opacity = 0;
+        fadeTimer.Tick += FadeTimerTick;
+        Shown += (sender, args) =>
+        {
+            fadeClock.Restart();
+            fadeTimer.Start();
+        };
+        FormClosed += (sender, args) =>
+        {
+            fadeTimer.Stop();
+            fadeTimer.Dispose();
+        };
     }
 
-    private Panel BuildBrandPanel()
+    private void FadeTimerTick(object sender, EventArgs e)
     {
-        Panel panel = new() { Dock = DockStyle.Fill, BackColor = Color.FromArgb(30, 48, 73), Padding = new Padding(36) };
-        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
-        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        MaterialLabel brand = new()
+        if (IsDisposed || !IsHandleCreated)
         {
-            Text = "REAL ESTATE MANAGEMENT",
-            AutoSize = true,
-            FontType = FontType.Subtitle1,
-            ForeColor = Color.White,
-            Margin = new Padding(0, 8, 0, 0)
-        };
-        MaterialLabel headline = new()
-        {
-            Text = "Manage every property,\nbooking and payment\nin one place.",
-            Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft,
-            ForeColor = Color.White,
-            UseAccent = false
-        };
-        MaterialLabel subtitle = new()
-        {
-            Text = "A smarter way to manage every property.",
-            AutoSize = true,
-            ForeColor = Color.Gainsboro,
-            Margin = new Padding(0, 0, 0, 12)
-        };
-        MaterialLabel benefits = new()
-        {
-            Text = "Secure sign-in with email OTP\nBookings, installments and receipts\nReports and agent commissions",
-            AutoSize = true,
-            ForeColor = Color.Gainsboro,
-            Margin = new Padding(0, 0, 0, 8)
-        };
-        layout.Controls.Add(brand, 0, 0);
-        layout.Controls.Add(headline, 0, 1);
-        layout.Controls.Add(subtitle, 0, 2);
-        layout.Controls.Add(benefits, 0, 3);
-        panel.Controls.Add(layout);
-        return panel;
+            fadeTimer.Stop();
+            return;
+        }
+        double progress = Math.Clamp(fadeClock.Elapsed.TotalMilliseconds / 250d, 0d, 1d);
+        Opacity = progress;
+        if (progress >= 1d) fadeTimer.Stop();
     }
 
     private MaterialCard BuildLoginCard()
