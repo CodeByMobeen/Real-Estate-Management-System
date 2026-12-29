@@ -1,9 +1,10 @@
 using RealEstateApp.BL;
 using RealEstateApp.DL;
+using MaterialSkin.Controls;
 
 namespace RealEstateApp.UI;
 
-public class PaymentForm : Form
+public class PaymentForm : MaterialForm
 {
     private readonly ComboBox booking, installment, method;
     private readonly TextBox amount;

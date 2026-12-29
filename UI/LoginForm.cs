@@ -1,112 +1,240 @@
+using MaterialSkin;
+using MaterialSkin.Controls;
 using RealEstateApp.BL;
 using RealEstateApp.DL;
 
 namespace RealEstateApp.UI;
 
-public class LoginForm : Form
+public class LoginForm : MaterialForm
 {
-    private readonly TextBox username;
-    private readonly TextBox password;
-    private readonly Label error;
+    private readonly MaterialTextBox username = new();
+    private readonly MaterialTextBox password = new();
+    private readonly MaterialLabel error = new();
+    private readonly MaterialButton loginButton = new();
     private readonly OtpService otp = new();
     private bool passwordVisible;
 
     public LoginForm()
     {
-        UIHelper.StyleForm(this, "Real Estate Management System | Sign in", 1040, 650);
-        MinimumSize = MaximumSize = Size;
-        MaximizeBox = false;
-        MinimizeBox = false;
-        FormBorderStyle = FormBorderStyle.FixedSingle;
-        BackColor = AppTheme.Surface;
+        Text = "Real Estate Management System | Sign in";
+        StartPosition = FormStartPosition.CenterScreen;
+        AutoScaleMode = AutoScaleMode.Dpi;
+        MinimumSize = new Size(900, 620);
+        ClientSize = new Size(1100, 680);
+        Sizable = true;
+        ThemeSetup.Apply(this);
 
-        Panel right = new() { Dock = DockStyle.Fill, BackColor = AppTheme.Surface };
-        Panel brand = new() { Dock = DockStyle.Left, Width = 480, BackColor = AppTheme.Primary };
-        brand.Paint += DrawBrand;
-        Controls.Add(right);
-        Controls.Add(brand);
+        TableLayoutPanel split = new()
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1
+        };
+        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
+        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
 
-        Panel card = new() { Location = new Point(34, 70), Size = new Size(490, 500), BackColor = AppTheme.Surface };
-        AppTheme.StyleCard(card);
-        right.Controls.Add(card);
+        Panel brand = BuildBrandPanel();
+        Panel right = new() { Dock = DockStyle.Fill, AutoScroll = true };
+        TableLayoutPanel center = new()
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 3,
+            AutoScroll = false
+        };
+        center.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        center.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 420));
+        center.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        center.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        center.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        center.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        center.Controls.Add(BuildLoginCard(), 1, 1);
+        right.Controls.Add(center);
 
-        card.Controls.Add(new Label { Text = "Welcome Back", Location = new Point(42, 30), Size = new Size(405, 40), Font = AppTheme.TitleFont, ForeColor = AppTheme.Primary });
-        card.Controls.Add(new Label { Text = "Sign in to continue to your workspace", Location = new Point(43, 74), Size = new Size(405, 26), Font = AppTheme.BodyFont, ForeColor = AppTheme.Muted });
-        card.Controls.Add(new Label { Text = "Username", Location = new Point(43, 125), Size = new Size(405, 20), Font = AppTheme.SmallFont, ForeColor = AppTheme.Muted });
-        Label usernameIcon = new() { Text = "♙", Location = new Point(43, 150), Size = new Size(25, 42), ForeColor = AppTheme.Accent, Font = AppTheme.IconFont, TextAlign = ContentAlignment.MiddleCenter };
-        card.Controls.Add(usernameIcon);
-        username = UIHelper.TextBox(74, 150, 374);
-        username.Height = 42;
-        username.PlaceholderText = "Enter your username";
-        card.Controls.Add(username);
+        split.Controls.Add(brand, 0, 0);
+        split.Controls.Add(right, 1, 0);
+        Controls.Add(split);
 
-        card.Controls.Add(new Label { Text = "Password", Location = new Point(43, 213), Size = new Size(405, 20), Font = AppTheme.SmallFont, ForeColor = AppTheme.Muted });
-        Label passwordIcon = new() { Text = "◆", Location = new Point(43, 238), Size = new Size(25, 42), ForeColor = AppTheme.Accent, Font = AppTheme.IconFont, TextAlign = ContentAlignment.MiddleCenter };
-        card.Controls.Add(passwordIcon);
-        password = UIHelper.TextBox(74, 238, 286, true);
-        password.Height = 42;
-        password.PlaceholderText = "Enter your password";
-        card.Controls.Add(password);
-        Button toggle = UIHelper.Button("Show", 370, 242, 78);
-        AppTheme.StyleButton(toggle, ButtonKind.Secondary);
-        toggle.Click += (s, e) =>
+        AcceptButton = loginButton;
+    }
+
+    private Panel BuildBrandPanel()
+    {
+        Panel panel = new() { Dock = DockStyle.Fill, BackColor = Color.FromArgb(30, 48, 73), Padding = new Padding(36) };
+        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        MaterialLabel brand = new()
+        {
+            Text = "REAL ESTATE MANAGEMENT",
+            AutoSize = true,
+            FontType = FontType.Subtitle1,
+            ForeColor = Color.White,
+            Margin = new Padding(0, 8, 0, 0)
+        };
+        MaterialLabel headline = new()
+        {
+            Text = "Manage every property,\nbooking and payment\nin one place.",
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            ForeColor = Color.White,
+            UseAccent = false
+        };
+        MaterialLabel subtitle = new()
+        {
+            Text = "A smarter way to manage every property.",
+            AutoSize = true,
+            ForeColor = Color.Gainsboro,
+            Margin = new Padding(0, 0, 0, 12)
+        };
+        MaterialLabel benefits = new()
+        {
+            Text = "Secure sign-in with email OTP\nBookings, installments and receipts\nReports and agent commissions",
+            AutoSize = true,
+            ForeColor = Color.Gainsboro,
+            Margin = new Padding(0, 0, 0, 8)
+        };
+        layout.Controls.Add(brand, 0, 0);
+        layout.Controls.Add(headline, 0, 1);
+        layout.Controls.Add(subtitle, 0, 2);
+        layout.Controls.Add(benefits, 0, 3);
+        panel.Controls.Add(layout);
+        return panel;
+    }
+
+    private MaterialCard BuildLoginCard()
+    {
+        MaterialCard card = new()
+        {
+            Width = 420,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(24),
+            Margin = new Padding(0, 12, 0, 12)
+        };
+
+        TableLayoutPanel layout = new()
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 9,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = Padding.Empty
+        };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        for (int i = 0; i < 9; i++)
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        MaterialLabel eyebrow = new() { Text = "WELCOME BACK", AutoSize = true, HighEmphasis = false, Margin = new Padding(0, 0, 0, 8) };
+        MaterialLabel heading = new()
+        {
+            Text = "Sign in to your workspace",
+            AutoSize = true,
+            MaximumSize = new Size(350, 0),
+            HighEmphasis = true,
+            Margin = new Padding(0, 0, 0, 8)
+        };
+        MaterialLabel subtitle = new()
+        {
+            Text = "Enter your account details to continue.",
+            AutoSize = true,
+            HighEmphasis = false,
+            Margin = new Padding(0, 0, 0, 16)
+        };
+        MaterialLabel usernameLabel = new() { Text = "Username", AutoSize = true, HighEmphasis = true, Margin = new Padding(0, 0, 0, 4) };
+        username.Hint = "Enter your username";
+        username.Dock = DockStyle.Fill;
+        username.UseTallSize = true;
+        username.Margin = new Padding(0, 0, 0, 12);
+        username.TextChanged += (sender, args) => ClearError();
+
+        MaterialLabel passwordLabel = new() { Text = "Password", AutoSize = true, HighEmphasis = true, Margin = new Padding(0, 0, 0, 4) };
+        password.Hint = "Enter your password";
+        password.UseTallSize = true;
+        password.UseSystemPasswordChar = true;
+        password.Dock = DockStyle.Fill;
+        password.Margin = Padding.Empty;
+        password.TextChanged += (sender, args) => ClearError();
+
+        TableLayoutPanel passwordRow = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, AutoSize = true, Margin = new Padding(0, 0, 0, 12) };
+        passwordRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        passwordRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        MaterialButton toggle = new()
+        {
+            Text = "Show",
+            Type = MaterialButtonType.Text,
+            AutoSize = true,
+            Margin = new Padding(8, 0, 0, 0)
+        };
+        toggle.Click += (sender, args) =>
         {
             passwordVisible = !passwordVisible;
             password.UseSystemPasswordChar = !passwordVisible;
             toggle.Text = passwordVisible ? "Hide" : "Show";
         };
-        card.Controls.Add(toggle);
+        passwordRow.Controls.Add(password, 0, 0);
+        passwordRow.Controls.Add(toggle, 1, 0);
 
-        error = new Label { ForeColor = AppTheme.Danger, Location = new Point(43, 291), Size = new Size(405, 28), Font = AppTheme.SmallFont };
-        card.Controls.Add(error);
-        Button login = UIHelper.Button("Sign in", 43, 333, 405);
-        login.Height = 46;
-        login.Font = AppTheme.HeadingFont;
-        login.Click += Login;
-        card.Controls.Add(login);
-        card.Controls.Add(new Label { Text = "Demo account: admin / 123", ForeColor = AppTheme.Muted, Location = new Point(43, 395), Size = new Size(405, 24), TextAlign = ContentAlignment.MiddleCenter, Font = AppTheme.SmallFont });
-        card.Controls.Add(new Label { Text = "REAL ESTATE MANAGEMENT TEAM", ForeColor = AppTheme.Muted, Location = new Point(43, 450), Size = new Size(405, 20), TextAlign = ContentAlignment.MiddleCenter, Font = AppTheme.SmallFont });
-        AcceptButton = login;
-        UIHelper.EnableDoubleBuffering(brand);
+        error.Text = string.Empty;
+        error.Visible = false;
+        error.AutoSize = true;
+        error.ForeColor = Color.Firebrick;
+        error.Margin = new Padding(0, 0, 0, 8);
+
+        loginButton.Text = "Sign in";
+        loginButton.Type = MaterialButtonType.Contained;
+        loginButton.UseAccentColor = true;
+        loginButton.Dock = DockStyle.Fill;
+        loginButton.Margin = new Padding(0, 4, 0, 12);
+        loginButton.Click += Login;
+
+        MaterialLabel demo = new() { Text = "Demo account: admin / 123", AutoSize = true, HighEmphasis = false, TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 8) };
+        MaterialLabel footer = new() { Text = "Real Estate Management Team", AutoSize = true, HighEmphasis = false, TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Fill };
+
+        layout.Controls.Add(eyebrow, 0, 0);
+        layout.Controls.Add(heading, 0, 1);
+        layout.Controls.Add(subtitle, 0, 2);
+        layout.Controls.Add(usernameLabel, 0, 3);
+        layout.Controls.Add(username, 0, 4);
+        layout.Controls.Add(passwordLabel, 0, 5);
+        layout.Controls.Add(passwordRow, 0, 6);
+        layout.Controls.Add(error, 0, 7);
+        layout.Controls.Add(loginButton, 0, 8);
+        layout.Controls.Add(demo, 0, 9);
+        layout.Controls.Add(footer, 0, 10);
+        layout.RowCount = 11;
+        for (int i = 9; i < 11; i++)
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        card.Controls.Add(layout);
+        return card;
     }
 
-    private void DrawBrand(object sender, PaintEventArgs e)
+    private void ClearError()
     {
-        Control brand = sender as Control;
-        if (brand == null || brand.Width < 200 || brand.Height < 442) return;
-        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        using Pen gold = new(AppTheme.Accent, 4);
-        using Pen softGold = new(AppTheme.BrandAccentSoft, 2);
-        using Brush goldBrush = new SolidBrush(AppTheme.Accent);
-        int center = brand.Width / 2;
-        int top = 88;
-        Point[] roof = { new(center - 75, top + 64), new(center, top), new(center + 75, top + 64) };
-        e.Graphics.DrawLines(gold, roof);
-        e.Graphics.DrawRectangle(gold, center - 54, top + 64, 108, 90);
-        e.Graphics.DrawRectangle(softGold, center - 35, top + 80, 23, 24);
-        e.Graphics.DrawRectangle(softGold, center + 12, top + 80, 23, 24);
-        e.Graphics.DrawRectangle(gold, center - 12, top + 111, 24, 43);
-        e.Graphics.FillEllipse(goldBrush, center - 4, top + 128, 5, 5);
-        e.Graphics.DrawLine(softGold, center - 90, top + 168, center + 90, top + 168);
-        Font titleFont = AppTheme.BrandTitleFont;
-        Font subtitleFont = AppTheme.BodyFont;
-        using Brush whiteBrush = new SolidBrush(AppTheme.Surface);
-        using Brush mutedBrush = new SolidBrush(AppTheme.BrandTextSoft);
-        Rectangle titleRect = new(42, 300, brand.Width - 84, 80);
-        Rectangle subtitleRect = new(38, 390, brand.Width - 76, 52);
-        if (titleRect.Width <= 0 || titleRect.Height <= 0 || subtitleRect.Width <= 0 || subtitleRect.Height <= 0) return;
-        using StringFormat titleFormat = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-        using StringFormat subtitleFormat = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-        e.Graphics.DrawString("Real Estate\nManagement System", titleFont, whiteBrush, titleRect, titleFormat);
-        e.Graphics.DrawString("A smarter way to manage every property.", subtitleFont, mutedBrush, subtitleRect, subtitleFormat);
+        error.Text = string.Empty;
+        error.Visible = false;
     }
 
     private void Login(object sender, EventArgs e)
     {
         error.Text = "";
-        if (string.IsNullOrWhiteSpace(username.Text) || string.IsNullOrWhiteSpace(password.Text)) { error.Text = "Enter both username and password."; return; }
+        error.Visible = false;
+        if (string.IsNullOrWhiteSpace(username.Text) || string.IsNullOrWhiteSpace(password.Text))
+        {
+            error.Text = "Enter both username and password.";
+            error.Visible = true;
+            return;
+        }
         User user = UserDL.Authenticate(username.Text.Trim(), password.Text);
-        if (user == null) { error.Text = "Username or password is incorrect."; return; }
+        if (user == null)
+        {
+            error.Text = "Username or password is incorrect.";
+            error.Visible = true;
+            return;
+        }
         if (AppConfig.OtpEnabled)
         {
             EmailSettings settings;
@@ -117,12 +245,14 @@ public class LoginForm : Form
             catch (InvalidOperationException exception)
             {
                 error.Text = exception.Message;
+                error.Visible = true;
                 return;
             }
 
             if (!settings.DemoMode && string.IsNullOrWhiteSpace(user.Email))
             {
                 error.Text = "No email is registered for this user.";
+                error.Visible = true;
                 return;
             }
 

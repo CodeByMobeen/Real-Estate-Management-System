@@ -1,155 +1,130 @@
 using RealEstateApp.BL;
 using RealEstateApp.DL;
+using MaterialSkin;
+using MaterialSkin.Controls;
+using System.Globalization;
 
 namespace RealEstateApp.UI;
 
-public class MainForm : Form
+public class MainForm : MaterialForm
 {
     private readonly User user;
     private readonly Panel content = new() { Dock = DockStyle.Fill };
-    private readonly Label pageTitle = new() { Text = "Dashboard", Font = AppTheme.TitleFont, ForeColor = AppTheme.Text, Location = new Point(24, 18), Size = new Size(460, 38) };
-    private readonly List<(Panel Item, Button Button)> navigationItems = new();
+    private readonly MaterialLabel pageTitle = new() { Text = "Dashboard", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, HighEmphasis = true };
+    private readonly MaterialTabControl navigation = new() { Dock = DockStyle.Fill };
+    private readonly Dictionary<TabPage, (string Title, Func<Form> Factory, Form Form, Panel Host)> modulePages = new();
+    private readonly ToolTip chartToolTip = new();
     private FlowLayoutPanel cards;
-    private Panel activeNav;
-    private Form activeForm;
 
     public MainForm(User user)
     {
         this.user = user;
-        UIHelper.StyleForm(this, "Real Estate Management System", 1440, 900);
+        Text = "Real Estate Management System";
+        StartPosition = FormStartPosition.CenterScreen;
+        AutoScaleMode = AutoScaleMode.Dpi;
+        ClientSize = new Size(1440, 900);
         MinimumSize = new Size(1100, 720);
-        BackColor = AppTheme.Page;
+        Sizable = true;
+        ThemeSetup.Apply(this);
 
-        TableLayoutPanel shell = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, BackColor = AppTheme.Page };
-        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 232));
-        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
+        BuildNavigation();
+        TabPage dashboardPage = new("Dashboard");
+        dashboardPage.Controls.Add(content);
+        navigation.TabPages.Insert(0, dashboardPage);
+
+        TableLayoutPanel shell = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
+        shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
         shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        Panel sidebar = BuildSidebar();
-        Panel header = BuildHeader();
-        content.BackColor = AppTheme.Page;
-        shell.Controls.Add(sidebar, 0, 0); shell.SetRowSpan(sidebar, 2);
-        shell.Controls.Add(header, 1, 0);
-        shell.Controls.Add(content, 1, 1);
+        shell.Controls.Add(BuildHeader(), 0, 0);
+        shell.Controls.Add(navigation, 0, 1);
         Controls.Add(shell);
+        DrawerTabControl = navigation;
+        DrawerWidth = 232;
+        DrawerAutoHide = false;
+        DrawerUseColors = true;
+        DrawerHighlightWithAccent = true;
+        navigation.SelectedIndexChanged += NavigationSelectedIndexChanged;
+        navigation.SelectedTab = dashboardPage;
         ShowDashboard();
-        if (navigationItems.Count > 0) SetActive(navigationItems[0].Item);
-        UIHelper.EnableDoubleBuffering(this);
     }
 
-    private Panel BuildSidebar()
+    private void BuildNavigation()
     {
-        Panel sidebar = new() { Dock = DockStyle.Fill, BackColor = AppTheme.Primary };
-        Panel brand = new() { Location = new Point(20, 20), Size = new Size(192, 88), BackColor = AppTheme.Primary };
-        brand.Controls.Add(new Label { Text = "◆  GREEN VALLEY", Location = new Point(0, 3), Size = new Size(192, 28), ForeColor = AppTheme.Accent, Font = AppTheme.HeadingFont });
-        brand.Controls.Add(new Label { Text = "PROPERTY MANAGEMENT", Location = new Point(1, 35), Size = new Size(190, 22), ForeColor = AppTheme.Surface, Font = AppTheme.SmallFont });
-        sidebar.Controls.Add(brand);
-
-        AddMenu(sidebar, "Dashboard", ShowDashboard);
-        AddMenu(sidebar, "Properties", () => Open(new PropertyForm(user)));
-        AddMenu(sidebar, "Clients", () => Open(new ClientForm(user)));
-        if (user.Role == "Admin") AddMenu(sidebar, "Agents", () => Open(new AgentForm(user)));
-        if (user.Role != "Accountant") AddMenu(sidebar, "Site Visits", () => Open(new SiteVisitForm(user)));
-        if (user.Role != "Accountant") AddMenu(sidebar, "Bookings", () => Open(new BookingForm(user)));
-        if (user.Role != "Agent") AddMenu(sidebar, "Payments", () => Open(new PaymentForm(user)));
-        AddMenu(sidebar, "Reports", () => Open(new ReportsForm(user)));
-
-        Button logout = UIHelper.Button("⇥   Logout", 20, 0, 192);
-        AppTheme.StyleButton(logout, ButtonKind.Secondary);
-        logout.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
-        logout.Location = new Point(20, 0);
-        logout.Click += (s, e) => Close();
-        sidebar.Controls.Add(logout);
-        sidebar.Resize += (s, e) => logout.Location = new Point(20, sidebar.ClientSize.Height - logout.Height - 20);
-        return sidebar;
+        navigation.TabPages.Clear();
+        AddMenu("Properties", () => new PropertyForm(user));
+        AddMenu("Clients", () => new ClientForm(user));
+        if (user.Role == "Admin") AddMenu("Agents", () => new AgentForm(user));
+        if (user.Role != "Accountant") AddMenu("Site Visits", () => new SiteVisitForm(user));
+        if (user.Role != "Accountant") AddMenu("Bookings", () => new BookingForm(user));
+        if (user.Role != "Agent") AddMenu("Payments", () => new PaymentForm(user));
+        AddMenu("Reports", () => new ReportsForm(user));
+        navigation.TabPages.Add(new TabPage("Logout"));
     }
 
     private Panel BuildHeader()
     {
-        Panel header = new() { Dock = DockStyle.Fill, BackColor = AppTheme.Surface, Padding = new Padding(24, 0, 24, 0) };
-        header.Controls.Add(pageTitle);
-        Panel avatar = new() { Size = new Size(38, 38), Anchor = AnchorStyles.Top | AnchorStyles.Right, BackColor = AppTheme.Accent };
-        AppTheme.RoundedRegion(avatar, 19);
-        avatar.Paint += (s, e) =>
+        TableLayoutPanel header = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(24, 0, 24, 0) };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        header.Controls.Add(pageTitle, 0, 0);
+        MaterialLabel welcome = new()
         {
-            if (avatar.Width < 2 || avatar.Height < 2) return;
-            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            using Brush fill = new SolidBrush(AppTheme.Accent);
-            e.Graphics.FillEllipse(fill, 0, 0, avatar.Width - 1, avatar.Height - 1);
-            using Brush letterBrush = new SolidBrush(AppTheme.Primary);
-            using StringFormat format = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            e.Graphics.DrawString(user.UserName.Substring(0, 1).ToUpperInvariant(), AppTheme.HeadingFont, letterBrush, new RectangleF(0, 0, avatar.Width, avatar.Height), format);
+            Text = $"Welcome, {user.UserName} ({user.Role})",
+            AutoSize = true,
+            TextAlign = ContentAlignment.MiddleRight,
+            HighEmphasis = false,
+            Anchor = AnchorStyles.Right
         };
-        Label welcome = new() { Text = $"Welcome, {user.UserName} ({user.Role})", ForeColor = AppTheme.Muted, Font = AppTheme.BodyFont, TextAlign = ContentAlignment.MiddleRight, Size = new Size(255, 38), Anchor = AnchorStyles.Top | AnchorStyles.Right };
-        header.Controls.Add(welcome); header.Controls.Add(avatar);
-        header.Resize += (s, e) => { avatar.Location = new Point(header.ClientSize.Width - 24 - avatar.Width, 19); welcome.Location = new Point(avatar.Left - welcome.Width - 12, 19); };
-        header.PerformLayout();
-        avatar.Location = new Point(header.ClientSize.Width - 24 - avatar.Width, 19);
-        welcome.Location = new Point(avatar.Left - welcome.Width - 12, 19);
+        header.Controls.Add(welcome, 1, 0);
         return header;
     }
 
-    private void AddMenu(Control menu, string text, Action action)
+    private void AddMenu(string text, Func<Form> factory)
     {
-        string icon = text switch
-        {
-            "Dashboard" => "◫",
-            "Properties" => "⌂",
-            "Clients" => "♙",
-            "Agents" => "♧",
-            "Site Visits" => "◷",
-            "Bookings" => "▣",
-            "Payments" => "＄",
-            _ => "▤"
-        };
-        Panel item = new() { Location = new Point(0, 124 + navigationItems.Count * 52), Size = new Size(232, 46), BackColor = AppTheme.Primary };
-        Panel marker = new() { Dock = DockStyle.Left, Width = 4, BackColor = AppTheme.Accent, Visible = false };
-        Button button = new() { Text = $"{icon}    {text}", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(18, 0, 0, 0), FlatStyle = FlatStyle.Flat, BackColor = AppTheme.Primary, ForeColor = AppTheme.Surface, Font = AppTheme.BodyFont, Cursor = Cursors.Hand };
-        button.FlatAppearance.BorderSize = 0;
-        button.FlatAppearance.MouseOverBackColor = AppTheme.Secondary;
-        button.Click += (s, e) => { SetActive(item); pageTitle.Text = text; action(); };
-        item.Controls.Add(button); item.Controls.Add(marker); menu.Controls.Add(item);
-        navigationItems.Add((item, button));
-        if (text == "Dashboard") activeNav = item;
+        TabPage page = new(text);
+        Panel host = new() { Dock = DockStyle.Fill, BackColor = AppTheme.Page };
+        page.Controls.Add(host);
+        modulePages.Add(page, (text, factory, null, host));
+        navigation.TabPages.Add(page);
     }
 
-    private void SetActive(Panel selected)
+    private void NavigationSelectedIndexChanged(object sender, EventArgs e)
     {
-        activeNav = selected;
-        foreach (var entry in navigationItems)
+        TabPage selected = navigation.SelectedTab;
+        if (selected == null) return;
+        if (selected.Text == "Logout")
         {
-            bool active = entry.Item == selected;
-            entry.Item.BackColor = active ? AppTheme.Secondary : AppTheme.Primary;
-            entry.Button.BackColor = active ? AppTheme.Secondary : AppTheme.Primary;
-            entry.Item.Controls.OfType<Panel>().First().Visible = active;
+            Close();
+            return;
         }
-    }
-
-    private void Open(Form form)
-    {
-        CloseActiveForm();
-        ClearHostedContent();
-        activeForm = form;
+        pageTitle.Text = selected.Text;
+        if (!modulePages.TryGetValue(selected, out var module) || module.Form != null) return;
+        Form form = module.Factory();
         form.TopLevel = false;
         form.FormBorderStyle = FormBorderStyle.None;
         form.Dock = DockStyle.Fill;
-        content.Controls.Clear();
-        content.Controls.Add(form);
+        module.Host.Controls.Add(form);
         form.Show();
-        pageTitle.Text = form.Text;
+        modulePages[selected] = (module.Title, module.Factory, form, module.Host);
     }
 
     private void ShowDashboard()
     {
-        CloseActiveForm();
         pageTitle.Text = "Dashboard";
         ClearHostedContent();
         Panel dashboard = new() { Dock = DockStyle.Fill, BackColor = AppTheme.Page, AutoScroll = true, Padding = new Padding(20) };
-        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = AppTheme.Page };
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 44));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 56));
-        Label sectionTitle = new() { Text = "Portfolio overview", Dock = DockStyle.Fill, Font = AppTheme.HeadingFont, ForeColor = AppTheme.Text, TextAlign = ContentAlignment.MiddleLeft };
+        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, BackColor = AppTheme.Page };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 84));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 144));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
+        TableLayoutPanel pageHeader = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(8, 0, 8, 0) };
+        pageHeader.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        pageHeader.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        pageHeader.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        pageHeader.Controls.Add(new MaterialLabel { Text = "OVERVIEW", AutoSize = true, HighEmphasis = false }, 0, 0);
+        pageHeader.Controls.Add(new MaterialLabel { Text = "A clearer view of every property.", AutoSize = true, HighEmphasis = true, FontType = FontType.H4 }, 0, 1);
+        pageHeader.Controls.Add(new MaterialLabel { Text = $"Good {GetTimeOfDay()}, {user.UserName}", AutoSize = true, HighEmphasis = false }, 0, 2);
         cards = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, AutoScroll = true, Padding = new Padding(0, 4, 0, 4), BackColor = AppTheme.Page };
         TableLayoutPanel chartRow = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = AppTheme.Page, Padding = new Padding(0, 8, 0, 0) };
         chartRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
@@ -157,10 +132,41 @@ public class MainForm : Form
         Panel sales = CreateChartCard("Monthly sales", DrawSalesChart);
         Panel status = CreateChartCard("Property status", DrawStatusChart);
         chartRow.Controls.Add(sales, 0, 0); chartRow.Controls.Add(status, 1, 0);
-        layout.Controls.Add(sectionTitle, 0, 0); layout.Controls.Add(cards, 0, 1); layout.Controls.Add(chartRow, 0, 2);
+        Panel installments = CreateInstallmentsCard();
+        layout.Controls.Add(pageHeader, 0, 0);
+        layout.Controls.Add(cards, 0, 1);
+        layout.Controls.Add(chartRow, 0, 2);
+        layout.Controls.Add(installments, 0, 3);
         dashboard.Controls.Add(layout);
         content.Controls.Add(dashboard);
         RefreshCards();
+    }
+
+    private static string GetTimeOfDay()
+    {
+        int hour = DateTime.Now.Hour;
+        return hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+    }
+
+    private Panel CreateInstallmentsCard()
+    {
+        Panel panel = new() { Dock = DockStyle.Fill, BackColor = AppTheme.Surface, Margin = new Padding(8), Padding = new Padding(12) };
+        AppTheme.StyleCard(panel);
+        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.Controls.Add(new MaterialLabel { Text = "Upcoming due installments", AutoSize = true, HighEmphasis = true, Margin = new Padding(4, 0, 4, 8) }, 0, 0);
+        DataGridView grid = UIHelper.Grid();
+        grid.Dock = DockStyle.Fill;
+        grid.Margin = new Padding(0);
+        grid.DataSource = new ReportService().PendingOverdueInstallments()
+            .OrderBy(item => item.DueDate)
+            .Take(8)
+            .Select(item => new { Booking = item.BookingId, DueDate = item.DueDate, Amount = item.Amount, Status = item.Status })
+            .ToList();
+        layout.Controls.Add(grid, 0, 1);
+        panel.Controls.Add(layout);
+        return panel;
     }
 
     private Panel CreateChartCard(string title, PaintEventHandler paint)
@@ -169,6 +175,11 @@ public class MainForm : Form
         AppTheme.StyleCard(panel);
         panel.Controls.Add(new Label { Text = title, Location = new Point(18, 12), Size = new Size(350, 28), Font = AppTheme.HeadingFont, ForeColor = AppTheme.Text });
         panel.Paint += paint;
+        if (title == "Monthly sales")
+        {
+            panel.MouseMove += SalesChartMouseMove;
+            panel.MouseLeave += (sender, args) => chartToolTip.Hide(panel);
+        }
         UIHelper.EnableDoubleBuffering(panel);
         return panel;
     }
@@ -179,54 +190,121 @@ public class MainForm : Form
         cards.Controls.Clear();
         int total = PropertyDL.GetAll().Count, available = PropertyDL.GetAll().Count(p => p.Status == "Available"), booked = PropertyDL.GetAll().Count(p => p.Status == "Booked"), sold = PropertyDL.GetAll().Count(p => p.Status == "Sold");
         decimal revenue = PaymentDL.GetAll().Sum(p => p.Amount);
-        AddCard("Total properties", total.ToString(), "⌂", AppTheme.Primary);
-        AddCard("Available", available.ToString(), "✓", AppTheme.Success);
-        AddCard("Booked", booked.ToString(), "◷", AppTheme.Warning);
-        AddCard("Sold", sold.ToString(), "▣", AppTheme.Danger);
-        AddCard("Clients", ClientDL.GetAll().Count.ToString(), "♙", AppTheme.Info);
-        AddCard("Pending installments", new ReportService().PendingOverdueInstallments().Count.ToString(), "◷", AppTheme.Warning);
-        AddCard("Total revenue", revenue.ToString("C0"), "＄", AppTheme.Accent);
+        AddCard("Total properties", total.ToString("N0", CultureInfo.InvariantCulture), "⌂", AppTheme.Primary);
+        AddCard("Available", available.ToString("N0", CultureInfo.InvariantCulture), "✓", AppTheme.Success);
+        AddCard("Booked", booked.ToString("N0", CultureInfo.InvariantCulture), "◷", AppTheme.Warning);
+        AddCard("Sold", sold.ToString("N0", CultureInfo.InvariantCulture), "▣", AppTheme.Danger);
+        AddCard("Clients", ClientDL.GetAll().Count.ToString("N0", CultureInfo.InvariantCulture), "♙", AppTheme.Info);
+        AddCard("Pending installments", new ReportService().PendingOverdueInstallments().Count.ToString("N0", CultureInfo.InvariantCulture), "◷", AppTheme.Warning);
+        AddCard("Total revenue", FormatRevenue(revenue), "＄", AppTheme.Accent);
+    }
+
+    private static string FormatRevenue(decimal amount)
+    {
+        if (amount >= 1_000_000m) return "$" + (amount / 1_000_000m).ToString("0.#", CultureInfo.InvariantCulture) + "M";
+        return amount.ToString("C0", CultureInfo.InvariantCulture);
     }
 
     private void AddCard(string title, string value, string icon, Color accent)
     {
-        Panel card = new() { Size = new Size(218, 112), BackColor = AppTheme.Surface, Margin = new Padding(7), Padding = new Padding(14) };
+        MaterialCard card = new() { Size = new Size(218, 112), Margin = new Padding(7), Padding = new Padding(10) };
         AppTheme.StyleCard(card);
-        Panel bar = new() { Location = new Point(0, 0), Size = new Size(5, card.Height), BackColor = accent };
-        Label glyph = new() { Text = icon, Location = new Point(166, 15), Size = new Size(34, 34), ForeColor = accent, Font = AppTheme.IconFont, TextAlign = ContentAlignment.MiddleCenter };
-        Label number = new() { Text = value, Location = new Point(16, 20), Size = new Size(165, 40), ForeColor = AppTheme.Text, Font = AppTheme.MetricFont, AutoEllipsis = true };
-        Label caption = new() { Text = title, Location = new Point(16, 67), Size = new Size(185, 24), ForeColor = AppTheme.Muted, Font = AppTheme.SmallFont };
-        card.Controls.Add(bar); card.Controls.Add(glyph); card.Controls.Add(number); card.Controls.Add(caption);
-        card.MouseEnter += (s, e) => card.BackColor = AppTheme.SoftSelection;
-        card.MouseLeave += (s, e) => card.BackColor = AppTheme.Surface;
-        foreach (Control child in card.Controls) { child.MouseEnter += (s, e) => card.BackColor = AppTheme.SoftSelection; child.MouseLeave += (s, e) => card.BackColor = AppTheme.Surface; }
+        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3 };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 34));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        MaterialLabel caption = new() { Text = title, AutoSize = true, HighEmphasis = false, Margin = new Padding(0, 0, 0, 2) };
+        MaterialLabel glyph = new() { Text = icon, AutoSize = true, ForeColor = accent, TextAlign = ContentAlignment.MiddleCenter };
+        MaterialLabel number = new() { Text = value, AutoSize = true, HighEmphasis = true, FontType = FontType.H4, Padding = new Padding(0, 4, 0, 4), Margin = new Padding(0, 0, 0, 0) };
+        Size measured = TextRenderer.MeasureText(value, number.Font);
+        while (measured.Width > 160 && number.Font.Size > 12)
+        {
+            number.Font = new Font(number.Font.FontFamily, number.Font.Size - 1, number.Font.Style);
+            measured = TextRenderer.MeasureText(value, number.Font);
+        }
+        layout.Controls.Add(caption, 0, 0);
+        layout.Controls.Add(glyph, 1, 0);
+        layout.Controls.Add(number, 0, 1);
+        layout.SetColumnSpan(number, 2);
+        layout.Controls.Add(new MaterialLabel { Text = "Updated today", AutoSize = true, HighEmphasis = false }, 0, 2);
+        layout.SetColumnSpan(layout.GetControlFromPosition(0, 2), 2);
+        card.Controls.Add(layout);
         cards.Controls.Add(card);
     }
 
     private void DrawSalesChart(object sender, PaintEventArgs e)
     {
         Panel panel = sender as Panel;
-        if (panel == null || panel.ClientSize.Width < 180 || panel.ClientSize.Height < 140) return;
+        if (panel == null || panel.ClientSize.Width <= 1 || panel.ClientSize.Height <= 1) return;
         e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        Rectangle area = new(28, 54, panel.ClientSize.Width - 52, panel.ClientSize.Height - 88);
-        if (area.Width <= 0 || area.Height <= 0) return;
-        using Pen axis = new(AppTheme.Border, 1);
-        e.Graphics.DrawLine(axis, area.Left, area.Bottom, area.Right, area.Bottom);
         var rows = new ReportService().MonthlySales().TakeLast(6).ToList();
+        panel.Tag = rows;
+        Rectangle area = new(58, 60, panel.ClientSize.Width - 80, panel.ClientSize.Height - 92);
+        if (area.Width <= 1 || area.Height <= 1) return;
         if (rows.Count == 0) { DrawChartEmpty(e.Graphics, area); return; }
         decimal maximum = Math.Max(1, rows.Max(x => x.Sales));
-        float gap = 12, width = Math.Max(14, (area.Width - gap * (rows.Count + 1)) / rows.Count);
+        decimal gridStep = RoundedGridStep(maximum / 4m);
+        decimal gridMaximum = gridStep * 4m;
+        area = new Rectangle(area.X, area.Y, area.Width, area.Height - 18);
+        using Pen grid = new(AppTheme.Border, 1);
         using Brush barBrush = new SolidBrush(AppTheme.Secondary);
         using Brush textBrush = new SolidBrush(AppTheme.Muted);
         using StringFormat centered = new() { Alignment = StringAlignment.Center };
+        for (int tick = 0; tick <= 4; tick++)
+        {
+            float y = area.Bottom - area.Height * tick / 4f;
+            e.Graphics.DrawLine(grid, area.Left, y, area.Right, y);
+            e.Graphics.DrawString(FormatAxisValue(gridStep * tick), AppTheme.SmallFont, textBrush, 4, y - 8);
+        }
+        float categoryWidth = area.Width / (float)rows.Count;
+        float width = Math.Min(56, categoryWidth * 0.6f);
         for (int i = 0; i < rows.Count; i++)
         {
-            float height = (float)(rows[i].Sales / maximum) * (area.Height - 30);
-            float x = area.Left + gap + i * (width + gap), y = area.Bottom - height;
+            float height = (float)(rows[i].Sales / gridMaximum) * area.Height;
+            float x = area.Left + i * categoryWidth + (categoryWidth - width) / 2f, y = area.Bottom - height;
             if (width > 0 && height > 0) e.Graphics.FillRectangle(barBrush, x, y, width, height);
-            e.Graphics.DrawString(rows[i].Sales.ToString("0.#"), AppTheme.SmallFont, textBrush, new RectangleF(x - 4, y - 18, width + 8, 16), centered);
-            e.Graphics.DrawString(rows[i].Month.Substring(5), AppTheme.SmallFont, textBrush, new RectangleF(x - 6, area.Bottom + 5, width + 12, 18), centered);
+            string valueLabel = FormatAxisValue(rows[i].Sales);
+            e.Graphics.DrawString(valueLabel, AppTheme.SmallFont, textBrush, new RectangleF(x - 18, Math.Max(42, y - 18), width + 36, 16), centered);
+            DateTime.TryParseExact(rows[i].Month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime month);
+            e.Graphics.DrawString(month.ToString("MMM yyyy", CultureInfo.InvariantCulture), AppTheme.SmallFont, textBrush, new RectangleF(area.Left + i * categoryWidth, area.Bottom + 4, categoryWidth, 18), centered);
         }
+    }
+
+    private void SalesChartMouseMove(object sender, MouseEventArgs e)
+    {
+        Panel panel = (Panel)sender;
+        if (panel.Tag is not List<(string Month, decimal Sales)> rows || rows.Count == 0)
+        {
+            chartToolTip.Hide(panel);
+            return;
+        }
+        int plotWidth = panel.ClientSize.Width - 80;
+        if (plotWidth <= 0 || e.X < 58 || e.X >= 58 + plotWidth)
+        {
+            chartToolTip.Hide(panel);
+            return;
+        }
+        int index = Math.Min(rows.Count - 1, (e.X - 58) * rows.Count / plotWidth);
+        DateTime.TryParseExact(rows[index].Month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime month);
+        chartToolTip.Show($"{month.ToString("MMM yyyy", CultureInfo.InvariantCulture)}: {rows[index].Sales.ToString("C0", CultureInfo.InvariantCulture)}", panel, e.Location.X + 12, e.Location.Y + 12, 1500);
+    }
+
+    private static decimal RoundedGridStep(decimal rawStep)
+    {
+        if (rawStep <= 0) return 1;
+        decimal magnitude = (decimal)Math.Pow(10, Math.Floor(Math.Log10((double)rawStep)));
+        decimal normalized = rawStep / magnitude;
+        decimal rounded = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+        return rounded * magnitude;
+    }
+
+    private static string FormatAxisValue(decimal value)
+    {
+        if (value >= 1_000_000m) return "$" + (value / 1_000_000m).ToString("0.#", CultureInfo.InvariantCulture) + "M";
+        if (value >= 1_000m) return "$" + (value / 1_000m).ToString("0.#", CultureInfo.InvariantCulture) + "K";
+        return value.ToString("$0", CultureInfo.InvariantCulture);
     }
 
     private void DrawStatusChart(object sender, PaintEventArgs e)
@@ -276,15 +354,6 @@ public class MainForm : Form
         graphics.DrawString("No chart data available", AppTheme.SmallFont, brush, area.Left + 8, area.Top + 20);
     }
 
-    private void CloseActiveForm()
-    {
-        if (activeForm == null) return;
-        content.Controls.Remove(activeForm);
-        activeForm.Close();
-        activeForm.Dispose();
-        activeForm = null;
-    }
-
     private void ClearHostedContent()
     {
         foreach (Control child in content.Controls.Cast<Control>().ToList())
@@ -296,7 +365,12 @@ public class MainForm : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        CloseActiveForm();
+        foreach (var module in modulePages.Values)
+        {
+            if (module.Form == null) continue;
+            module.Form.Close();
+            module.Form.Dispose();
+        }
         base.OnFormClosed(e);
     }
 }

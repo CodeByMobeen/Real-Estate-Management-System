@@ -1,9 +1,10 @@
 using RealEstateApp.BL;
 using RealEstateApp.DL;
+using MaterialSkin.Controls;
 
 namespace RealEstateApp.UI;
 
-public class BookingForm : Form
+public class BookingForm : MaterialForm
 {
     private readonly ComboBox property, client, agent;
     private readonly TextBox total, down, count;

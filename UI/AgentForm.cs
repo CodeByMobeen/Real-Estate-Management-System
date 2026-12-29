@@ -1,9 +1,10 @@
 using RealEstateApp.BL;
 using RealEstateApp.DL;
+using MaterialSkin.Controls;
 
 namespace RealEstateApp.UI;
 
-public class AgentForm : Form
+public class AgentForm : MaterialForm
 {
     private readonly TextBox name, cnic, phone, email, rate, search;
     private readonly DataGridView grid;

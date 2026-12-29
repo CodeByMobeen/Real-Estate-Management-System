@@ -1,9 +1,10 @@
 using RealEstateApp.BL;
 using RealEstateApp.DL;
+using MaterialSkin.Controls;
 
 namespace RealEstateApp.UI;
 
-public class ProjectForm : Form
+public class ProjectForm : MaterialForm
 {
     private readonly TextBox name, city, description, search;
     private readonly DataGridView grid;

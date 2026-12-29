@@ -1,20 +1,22 @@
+using MaterialSkin;
+using MaterialSkin.Controls;
 using RealEstateApp.BL;
 
 namespace RealEstateApp.UI;
 
-public class OtpForm : Form
+public class OtpForm : MaterialForm
 {
     private readonly string userName;
     private readonly string email;
     private readonly OtpService service;
     private readonly EmailSettings settings;
     private readonly EmailService emailService;
-    private readonly TextBox code;
-    private readonly Label status;
-    private readonly Label expiry;
-    private readonly Button verify;
-    private readonly Button resend;
-    private readonly Button retry;
+    private readonly MaterialTextBox code = new();
+    private readonly MaterialLabel status = new();
+    private readonly MaterialLabel expiry = new();
+    private readonly MaterialButton verify = new();
+    private readonly MaterialButton resend = new();
+    private readonly MaterialButton retry = new();
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 1000 };
     private bool sending;
     private bool codeDelivered;
@@ -27,43 +29,70 @@ public class OtpForm : Form
         this.settings = settings;
         emailService = new EmailService(settings);
 
-        UIHelper.StyleForm(this, "Verify your identity", 490, 450);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
+        Text = "Verify your identity";
+        AutoScaleMode = AutoScaleMode.Dpi;
+        ClientSize = new Size(540, 500);
+        MinimumSize = new Size(500, 460);
         MaximizeBox = false;
         MinimizeBox = false;
+        StartPosition = FormStartPosition.CenterParent;
+        ThemeSetup.Apply(this);
 
-        Panel card = new() { Location = new Point(32, 20), Size = new Size(410, 390) };
-        AppTheme.StyleCard(card);
-        Controls.Add(card);
-
-        card.Controls.Add(new Label
+        Panel scroll = new() { Dock = DockStyle.Fill, AutoScroll = true };
+        TableLayoutPanel center = new()
         {
-            Text = "Verify your identity",
-            Location = new Point(24, 22),
-            Size = new Size(360, 38),
-            Font = AppTheme.TitleFont,
-            ForeColor = AppTheme.Primary,
-            TextAlign = ContentAlignment.MiddleCenter
-        });
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 3
+        };
+        center.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        center.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 440));
+        center.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        center.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        center.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        center.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        MaterialCard card = new()
+        {
+            Width = 440,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(24),
+            Margin = new Padding(0, 12, 0, 12)
+        };
 
         string destination = settings.DemoMode
             ? "Demo mode: the code will be shown on this device."
             : $"We sent a 6-digit code to {MaskEmail(email)}";
-        card.Controls.Add(new Label
+        TableLayoutPanel layout = new()
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 9,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink
+        };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        for (int i = 0; i < 9; i++) layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        MaterialLabel heading = new()
+        {
+            Text = "Check your email",
+            AutoSize = true,
+            HighEmphasis = true,
+            Margin = new Padding(0, 0, 0, 8)
+        };
+        MaterialLabel destinationLabel = new()
         {
             Text = destination,
-            Location = new Point(24, 68),
-            Size = new Size(360, 32),
-            Font = AppTheme.BodyFont,
-            ForeColor = AppTheme.Muted,
-            TextAlign = ContentAlignment.MiddleCenter
-        });
-
-        code = UIHelper.TextBox(74, 118, 260);
-        code.Height = 50;
+            AutoSize = true,
+            HighEmphasis = false,
+            Margin = new Padding(0, 0, 0, 16)
+        };
+        code.Hint = "6-digit verification code";
+        code.UseTallSize = true;
+        code.Dock = DockStyle.Fill;
+        code.Margin = new Padding(0, 0, 0, 12);
         code.MaxLength = 6;
         code.TextAlign = HorizontalAlignment.Center;
-        code.Font = new Font("Segoe UI Semibold", 22, FontStyle.Regular);
         code.KeyPress += RestrictToDigits;
         code.TextChanged += (sender, args) =>
         {
@@ -76,60 +105,63 @@ public class OtpForm : Form
             }
             verify.Enabled = codeDelivered && code.Text.Length == 6;
         };
-        card.Controls.Add(code);
-
-        expiry = new Label
-        {
-            Text = "Code expires in --:--",
-            Location = new Point(24, 177),
-            Size = new Size(360, 24),
-            Font = AppTheme.SmallFont,
-            ForeColor = AppTheme.Muted,
-            TextAlign = ContentAlignment.MiddleCenter
-        };
-        card.Controls.Add(expiry);
-
-        status = new Label
-        {
-            Location = new Point(24, 204),
-            Size = new Size(360, 42),
-            Font = AppTheme.SmallFont,
-            ForeColor = AppTheme.Muted,
-            TextAlign = ContentAlignment.MiddleCenter
-        };
-        card.Controls.Add(status);
-
-        verify = UIHelper.Button("Verify", 24, 257, 165);
+        expiry.Text = "Code expires in --:--";
+        expiry.AutoSize = true;
+        expiry.HighEmphasis = false;
+        expiry.TextAlign = ContentAlignment.MiddleCenter;
+        expiry.Dock = DockStyle.Fill;
+        expiry.Margin = new Padding(0, 0, 0, 8);
+        status.AutoSize = true;
+        status.HighEmphasis = false;
+        status.TextAlign = ContentAlignment.MiddleCenter;
+        status.Dock = DockStyle.Fill;
+        status.Margin = new Padding(0, 0, 0, 8);
+        status.TextChanged += (sender, args) => status.Visible = !string.IsNullOrEmpty(status.Text);
+        status.Visible = false;
+        verify.Text = "Verify";
+        verify.Type = MaterialButtonType.Contained;
+        verify.UseAccentColor = true;
+        verify.Dock = DockStyle.Fill;
+        verify.Margin = new Padding(0, 4, 0, 8);
         verify.Enabled = false;
         verify.Click += Verify;
-        card.Controls.Add(verify);
-
-        resend = UIHelper.Button("Resend code", 204, 257, 180);
+        resend.Text = "Resend code";
+        resend.Type = MaterialButtonType.Outlined;
+        resend.Dock = DockStyle.Fill;
+        resend.Margin = new Padding(0, 4, 0, 8);
         resend.Enabled = false;
         resend.Click += async (sender, args) => await SendCodeAsync(true);
-        card.Controls.Add(resend);
-
-        retry = UIHelper.Button("Retry sending", 24, 303, 360);
+        retry.Text = "Retry sending";
+        retry.Type = MaterialButtonType.Outlined;
+        retry.Dock = DockStyle.Fill;
         retry.Visible = false;
+        retry.Margin = new Padding(0, 4, 0, 8);
         retry.Click += async (sender, args) => await SendCodeAsync(false);
-        card.Controls.Add(retry);
-
-        LinkLabel back = new()
+        MaterialButton back = new()
         {
             Text = "Cancel / Back to login",
-            Location = new Point(24, 350),
-            Size = new Size(360, 24),
-            TextAlign = ContentAlignment.MiddleCenter,
-            LinkColor = AppTheme.Primary,
-            ActiveLinkColor = AppTheme.Accent,
-            Font = AppTheme.SmallFont
+            Type = MaterialButtonType.Text,
+            Dock = DockStyle.Fill
         };
-        back.LinkClicked += (sender, args) =>
+        back.Click += (sender, args) =>
         {
             DialogResult = DialogResult.Cancel;
             Close();
         };
-        card.Controls.Add(back);
+
+        layout.Controls.Add(heading, 0, 0);
+        layout.Controls.Add(destinationLabel, 0, 1);
+        layout.Controls.Add(code, 0, 2);
+        layout.Controls.Add(expiry, 0, 3);
+        layout.Controls.Add(status, 0, 4);
+        layout.Controls.Add(verify, 0, 5);
+        layout.Controls.Add(resend, 0, 6);
+        layout.Controls.Add(retry, 0, 7);
+        layout.Controls.Add(back, 0, 8);
+        card.Controls.Add(layout);
+        center.Controls.Add(card, 1, 1);
+        scroll.Controls.Add(center);
+        Controls.Add(scroll);
 
         AcceptButton = verify;
         timer.Tick += (sender, args) => UpdateCountdown();

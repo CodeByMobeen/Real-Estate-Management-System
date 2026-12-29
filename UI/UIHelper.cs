@@ -7,6 +7,7 @@ public static class UIHelper
     public static void StyleForm(Form form, string title, int width = 1050, int height = 700)
     {
         form.Text = title; form.StartPosition = FormStartPosition.CenterScreen; form.Size = new Size(width, height); form.MinimumSize = new Size(Math.Min(800, width), Math.Min(550, height)); form.BackColor = AppTheme.Page; form.ForeColor = AppTheme.Text; form.Font = AppTheme.BodyFont; form.AutoScaleMode = AutoScaleMode.Dpi; EnableDoubleBuffering(form);
+        if (form is MaterialSkin.Controls.MaterialForm materialForm) ThemeSetup.Apply(materialForm);
     }
     public static Label Label(string text, int x, int y, int width = 140) => new() { Text = text, Location = new Point(x, y), Size = new Size(width, 28), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, Font = AppTheme.SmallFont, ForeColor = AppTheme.Muted };
     public static TextBox TextBox(int x, int y, int width = 190, bool password = false)

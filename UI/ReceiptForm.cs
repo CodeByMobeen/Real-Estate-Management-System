@@ -1,9 +1,10 @@
 using System.Drawing.Printing;
 using RealEstateApp.BL;
+using MaterialSkin.Controls;
 
 namespace RealEstateApp.UI;
 
-public class ReceiptForm : Form
+public class ReceiptForm : MaterialForm
 {
     private readonly PrintDocument document = new();
     private readonly Payment payment;

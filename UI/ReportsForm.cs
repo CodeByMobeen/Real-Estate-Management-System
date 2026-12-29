@@ -1,9 +1,10 @@
 using RealEstateApp.BL;
 using RealEstateApp.DL;
+using MaterialSkin.Controls;
 
 namespace RealEstateApp.UI;
 
-public class ReportsForm : Form
+public class ReportsForm : MaterialForm
 {
     private readonly User user;
     private readonly ReportService service = new();

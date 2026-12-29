@@ -1,9 +1,10 @@
 using RealEstateApp.BL;
 using RealEstateApp.DL;
+using MaterialSkin.Controls;
 
 namespace RealEstateApp.UI;
 
-public class SiteVisitForm : Form
+public class SiteVisitForm : MaterialForm
 {
     private readonly ComboBox property, client, agent, status, statusFilter;
     private readonly DateTimePicker date;

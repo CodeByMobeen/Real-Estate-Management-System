@@ -1,9 +1,10 @@
 using RealEstateApp.BL;
 using RealEstateApp.DL;
+using MaterialSkin.Controls;
 
 namespace RealEstateApp.UI;
 
-public class PropertyForm : Form
+public class PropertyForm : MaterialForm
 {
     private readonly User user;
     private readonly ComboBox type, status, typeFilter, statusFilter;

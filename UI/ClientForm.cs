@@ -1,9 +1,10 @@
 using RealEstateApp.BL;
 using RealEstateApp.DL;
+using MaterialSkin.Controls;
 
 namespace RealEstateApp.UI;
 
-public class ClientForm : Form
+public class ClientForm : MaterialForm
 {
     private readonly User user;
     private readonly TextBox name, cnic, phone, email, search;
