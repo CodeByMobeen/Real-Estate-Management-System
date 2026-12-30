@@ -4,5 +4,5 @@
   "SenderEmail": "your-email@gmail.com",
   "SenderName": "Real Estate Management System",
   "AppPassword": "your-16-char-app-password",
-  "DemoMode": false
+  "DemoMode": true
 }

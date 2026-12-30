@@ -6,9 +6,14 @@ namespace RealEstateApp.DL;
 
 public static class DbHelper
 {
-    private const string ConnectionString = "Data Source=MOBEENS-PC;Initial Catalog=RealEstateDB;Integrated Security=True;TrustServerCertificate=True;";
+    private const string ConnectionStringEnvironmentVariable = "REALESTATE_SQL_CONNECTION_STRING";
+    private const string DefaultConnectionString = "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=RealEstateDB;Integrated Security=True;TrustServerCertificate=True;";
 
-    public static SqlConnection GetConnection() => new(ConnectionString);
+    public static SqlConnection GetConnection()
+    {
+        string connectionString = Environment.GetEnvironmentVariable(ConnectionStringEnvironmentVariable);
+        return new SqlConnection(string.IsNullOrWhiteSpace(connectionString) ? DefaultConnectionString : connectionString);
+    }
 
     public static void AddParameter(SqlCommand command, string name, object value)
     {

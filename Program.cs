@@ -15,7 +15,7 @@ internal static class Program
         if (!DL.DbHelper.TestConnection())
         {
             MessageBox.Show(
-                "Cannot connect to SQL Server. Check the server name in DbHelper.cs",
+                "Cannot connect to SQL Server. Configure REALESTATE_SQL_CONNECTION_STRING and verify that the database is installed. See README.md for setup steps.",
                 "Database connection error",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
