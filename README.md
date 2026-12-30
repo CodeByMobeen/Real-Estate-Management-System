@@ -25,7 +25,7 @@ Cloning without `--branch theme-materialskin` checks out the repository's defaul
 1. Install and start SQL Server LocalDB or SQL Server Express.
 2. In SSMS, connect to the same SQL Server instance the app will use.
 3. Open `schema.sql` from the repository and execute it once. It creates the `RealEstateDB` database, tables, constraints, and demo records. The script is for a fresh database and is not idempotent.
-4. The default connection string targets `(localdb)\MSSQLLocalDB`. For another SQL Server instance, set `REALESTATE_SQL_CONNECTION_STRING` in the same PowerShell window you will use to build and run:
+4. The default connection string targets the local default SQL Server instance over named pipes (`np:\\.\pipe\sql\query`). For another SQL Server instance, set `REALESTATE_SQL_CONNECTION_STRING` in the same PowerShell window you will use to build and run:
 
 ```powershell
 $env:REALESTATE_SQL_CONNECTION_STRING = "Server=.\SQLEXPRESS;Database=RealEstateDB;Integrated Security=True;TrustServerCertificate=True;"

@@ -7,7 +7,7 @@ namespace RealEstateApp.DL;
 public static class DbHelper
 {
     private const string ConnectionStringEnvironmentVariable = "REALESTATE_SQL_CONNECTION_STRING";
-    private const string DefaultConnectionString = "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=RealEstateDB;Integrated Security=True;TrustServerCertificate=True;";
+    private const string DefaultConnectionString = "Data Source=np:\\\\.\\pipe\\sql\\query;Initial Catalog=RealEstateDB;Integrated Security=True;TrustServerCertificate=True;";
 
     public static SqlConnection GetConnection()
     {
@@ -73,17 +73,19 @@ public static class DbHelper
         }
     }
 
-    public static bool TestConnection()
+    public static bool TestConnection(out string errorMessage)
     {
         try
         {
             using SqlConnection connection = GetConnection();
             connection.Open();
+            errorMessage = string.Empty;
             return true;
         }
         catch (SqlException exception)
         {
             Trace.TraceError("SQL Server connection test failed: {0}", exception);
+            errorMessage = exception.Message;
             return false;
         }
     }

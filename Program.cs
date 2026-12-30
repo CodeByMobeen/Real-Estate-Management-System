@@ -12,10 +12,10 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += HandleUiThreadException;
-        if (!DL.DbHelper.TestConnection())
+        if (!DL.DbHelper.TestConnection(out string databaseError))
         {
             MessageBox.Show(
-                "Cannot connect to SQL Server. Configure REALESTATE_SQL_CONNECTION_STRING and verify that the database is installed. See README.md for setup steps.",
+                $"Cannot connect to SQL Server.{Environment.NewLine}{Environment.NewLine}Details: {databaseError}{Environment.NewLine}{Environment.NewLine}See README.md for setup steps.",
                 "Database connection error",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
